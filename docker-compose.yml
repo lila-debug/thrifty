@@ -32,6 +32,10 @@ services:
       ENABLE_TEST_AUTH_TOKENS: "true"
       LOG_LEVEL: INFO
       SESSION_SECRET: change-me-for-local-development-only
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_ID_PLUS: ${STRIPE_PRICE_ID_PLUS:-}
     healthcheck:
       test:
         [

@@ -8,7 +8,7 @@ This file is the working guide for any agent building or reviewing Thrifty. It k
 - Keep the backend Python 3.12 and FastAPI. Do not add Node.js, npm, npx, pnpm, yarn, a JavaScript server, or a JavaScript application build workflow.
 - Keep auth passwordless. Do not add password fields, password storage, or password reset flows.
 - Never invent subscription facts. Unknown amount, event time, cancel-by time, or terms stay null server-side and render as "unknown" with a reason.
-- Treat StoreKit, Google Play Billing, and RevenueCat as monetisation infrastructure for Thrifty Plus, not as a way to discover every third-party subscription on a user's device.
+- Treat Stripe, StoreKit, Google Play Billing, and RevenueCat as monetisation infrastructure for Thrifty Plus, not as a way to discover every third-party subscription on a user's device.
 - Use British/Scottish English in comments, copy, docs, errors, and commit messages.
 - Do not reference sibling brands anywhere in the repo.
 
@@ -31,7 +31,7 @@ Ship the Phase 1 MVP as a usable local application:
 | THR-E5 Play Billing | Native Android Thrifty Plus purchases and entitlement sync | Deferred to Phase 3 |
 | THR-E6 English Translation | Template-based explanations from known fields | Started |
 | THR-E7 Plaid Monitoring | Bank-side recurring detection | Deferred to Phase 3 |
-| THR-E8 Monetisation | Thrifty Plus and app-store billing | Deferred to Phase 3 |
+| THR-E8 Monetisation | Thrifty Plus and app-store billing | Stripe web billing built; app-store billing Phase 3 |
 | THR-E9 Hardening | Privacy, audit, passkeys, history, scale work | Deferred to Phase 4 |
 
 ## Sprint 1 Stories And Tasks
@@ -50,6 +50,7 @@ Ship the Phase 1 MVP as a usable local application:
 | THR-S13 Build from start guide | Keep a no-package-manager rebuild walkthrough and exact handoff checklist | `BUILD_FROM_START.html`, `docs/08-BUILD-FROM-START.md` |
 | THR-S14 Copy deck | Preserve product copy while removing legacy mobile scaffolding | `docs/09-COPY-DECK.md` |
 | THR-S15 Decision log | Keep current platform, billing, deployment, QA, and App Intents decisions visible | `docs/11-DECISION-LOG.md` |
+| THR-S16 Stripe billing | Checkout session, customer portal, entitlement webhook, billing status | `backend/app/routers/billing.py`, `backend/app/services/stripe_billing.py`, `backend/tests/test_billing.py` |
 
 ## Verification Gates
 

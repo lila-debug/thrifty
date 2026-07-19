@@ -22,6 +22,13 @@ class User(TimestampMixin, Base):
     session_revoked_after: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    stripe_customer_id: Mapped[str | None] = mapped_column(
+        String(255), unique=True, index=True, nullable=True
+    )
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    plus_current_period_end: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     auth_tokens = relationship("AuthToken", back_populates="user", cascade="all, delete-orphan")
     subscriptions = relationship(

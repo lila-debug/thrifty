@@ -37,6 +37,22 @@ Implementation:
 - `/v1/auth/test-token` exists only for local/test harnesses.
 - The route is hidden unless `ENABLE_TEST_AUTH_TOKENS=true` and `APP_ENV` is `development`, `local`, or `test`.
 
+## 2026-07-19 — Stripe Checkout For Launch Billing
+
+Decision: launch Thrifty Plus billing with Stripe Checkout and the Stripe
+customer portal, driven from the backend over Stripe's REST API.
+
+Why: StoreKit, Play Billing, and RevenueCat remain Phase 3, but launch needs a
+working paid path today. Stripe Checkout gives hosted payment pages, webhooks,
+and a self-serve cancellation portal without adding any SDK dependency —
+the backend talks to Stripe with the `httpx` client it already ships.
+
+Boundary: Stripe is for Thrifty's own paid plan only. It does not discover a
+user's third-party subscriptions; discovery still starts with manual add.
+Test keys run launch day; swapping to live keys is an environment change,
+not a code change. When native in-app purchases arrive in Phase 3 they will
+sit alongside this, with the server remaining the single entitlement source.
+
 ## 2026-05-18 — App Intents Later
 
 Decision: do not add App Intents before the core iOS app exists.
