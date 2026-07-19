@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     fcm_credentials_path: str = "/secrets/fcm.json"
     sentry_dsn: str = ""
     log_level: str = Field(default="INFO")
+    stripe_secret_key: str = ""
+    stripe_publishable_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_id_plus: str = ""
+    stripe_api_base: str = "https://api.stripe.com"
 
 
 @lru_cache

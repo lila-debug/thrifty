@@ -136,6 +136,41 @@ All timestamps: ISO 8601 with timezone.
 ### `DELETE /v1/notifications/token/{id}`
 **Response 204.**
 
+## Billing (Thrifty Plus via Stripe)
+
+### `POST /v1/billing/checkout-session`
+**Auth required.** Creates the Stripe customer on first use, then a
+subscription-mode Checkout Session for the Thrifty Plus price.
+**Response 200:** `{ "url": "https://checkout.stripe.com/..." }`
+**Response 503** when Stripe is not configured on the server.
+**Response 502** when Stripe rejects the request.
+
+### `POST /v1/billing/portal-session`
+**Auth required.** Returns a Stripe customer-portal link for managing or
+cancelling Thrifty Plus.
+**Response 200:** `{ "url": "https://billing.stripe.com/..." }`
+**Response 409** when the user has no billing account yet.
+
+### `GET /v1/billing/status`
+**Auth required.**
+**Response 200:**
+```json
+{
+  "tier": "plus",
+  "plus_active": true,
+  "current_period_end": "2026-08-19T00:00:00Z",
+  "billing_configured": true
+}
+```
+
+### `POST /v1/billing/webhook`
+**No bearer auth; verified with the `Stripe-Signature` header instead.**
+Handles `checkout.session.completed`, `customer.subscription.created`,
+`customer.subscription.updated`, and `customer.subscription.deleted`,
+updating the user's tier and period end.
+**Response 200:** `{ "received": true }`
+**Response 400** on a bad signature; **503** when no webhook secret is set.
+
 ## Health
 
 ### `GET /health`
