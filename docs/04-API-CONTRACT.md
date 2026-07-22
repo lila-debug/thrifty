@@ -136,6 +136,25 @@ All timestamps: ISO 8601 with timezone.
 ### `DELETE /v1/notifications/token/{id}`
 **Response 204.**
 
+## Billing
+
+### `POST /v1/billing/checkout-session`
+**Auth:** required.
+**Response 200:** `{ "checkout_url": "https://checkout.stripe.com/..." }`
+**Errors:** 503 when `STRIPE_SECRET_KEY` or `STRIPE_PRICE_ID_PLUS` are not set.
+**Effect:** creates (or reuses) a Stripe customer for the signed-in user, then a Stripe Checkout session in subscription mode for the Thrifty Plus price. The client redirects the user to `checkout_url`.
+
+### `POST /v1/billing/webhook`
+**Auth:** none (Stripe signs the request instead). Verified against `STRIPE_WEBHOOK_SECRET` using the `Stripe-Signature` header.
+**Response 200:** `{ "received": true }`
+**Errors:** 400 when the signature does not verify.
+**Handled events:**
+- `checkout.session.completed` — sets `tier: plus`, records `stripe_subscription_id`.
+- `customer.subscription.updated` — sets `tier: plus` while status is `active` or `trialing`, otherwise `tier: free`.
+- `customer.subscription.deleted` — sets `tier: free`, `stripe_subscription_status: canceled`.
+
+Unrecognised event types are accepted and ignored (Stripe expects a 2xx or it retries).
+
 ## Health
 
 ### `GET /health`

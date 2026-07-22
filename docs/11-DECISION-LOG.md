@@ -37,6 +37,19 @@ Implementation:
 - `/v1/auth/test-token` exists only for local/test harnesses.
 - The route is hidden unless `ENABLE_TEST_AUTH_TOKENS=true` and `APP_ENV` is `development`, `local`, or `test`.
 
+## 2026-07-22 — Stripe Web Checkout Added Ahead Of Native Billing
+
+Decision: add a Stripe Checkout (web) path to the backend now, instead of waiting for StoreKit/RevenueCat to land with the native iOS app.
+
+Why: the Product Hunt launch and the getthrifty.dev landing page need a working "subscribe" flow before there is a shipped native client to carry StoreKit billing. Stripe pricing was already configured outside the repo; this wires it into the backend so the web funnel can convert immediately.
+
+Scope:
+- `POST /v1/billing/checkout-session` creates/reuses a Stripe customer for the signed-in user and returns a Checkout session URL for the Thrifty Plus price (`STRIPE_PRICE_ID_PLUS`).
+- `POST /v1/billing/webhook` verifies Stripe's signature and applies `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted` to `users.tier`.
+- Requires `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_PLUS` (see `.env.example`); the checkout endpoint returns 503 until these are set.
+
+Boundary: this does not replace the StoreKit/Play Billing plan for native apps — it runs in parallel as the pre-launch web funnel. When native billing ships, `tier` stays the single source of truth either path can write to; reconciling a user who pays through both channels is out of scope until that's a real case.
+
 ## 2026-05-18 — App Intents Later
 
 Decision: do not add App Intents before the core iOS app exists.

@@ -62,7 +62,7 @@ People in the UK, Canada, Australia, Europe, and Africa who accidentally enter f
 | ID | Requirement |
 |---|---|
 | FR1 | Manual add: capture known subscriptions and trials without inventing unknown values |
-| FR2 | Thrifty Plus billing: use StoreKit on iOS and Play Billing on Android for Thrifty's own paid plan |
+| FR2 | Thrifty Plus billing: Stripe Checkout (web) is the launch path ahead of native clients; StoreKit on iOS and Play Billing on Android take over on their platforms once those apps ship |
 | FR3 | Plaid ingestion (Phase 3): detect subscription-like merchants not visible via store billing; label uncertainty |
 | FR4 | Manual add: user can add any subscription or trial with amount, currency, cadence, next event datetime, notes |
 | FR5 | Normalisation: unify all sources into one canonical Subscription model; dedupe on (provider, product_id, user_id) |
@@ -112,7 +112,7 @@ Canonical entities: `users`, `auth_identities`, `subscriptions`, `alerts`, `noti
 | Q3 Notification model | **Hybrid**: backend schedules push (APNs/FCM); mobile sets local notifications as fallback for offline state. |
 | Q4 Plaid in MVP | **No.** Phase 3. |
 | Q5 Translation source | Template-based from canonical fields. **No LLM at runtime in v1.** Terms text ingested as-is from platform APIs; no invention. |
-| Q6 Monetisation | **Freemium**: free tier covers manual add and core reminders; paid tier (Thrifty Plus) uses app-store billing. RevenueCat is the preferred cross-platform entitlement layer when monetisation enters scope. No ads. |
+| Q6 Monetisation | **Freemium**: free tier covers manual add and core reminders; paid tier (Thrifty Plus) launches on **Stripe Checkout (web)** so the pre-native launch funnel converts, then moves to app-store billing per platform as native clients ship. RevenueCat remains the preferred cross-platform entitlement layer for that later native phase. No ads. |
 | Q7 Historical charges | **Disallowed in primary view.** Secondary "History" tab in Phase 4, read-only, clearly labelled past events. |
 
 ## 14. Risks

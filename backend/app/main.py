@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.observability import configure_logging, configure_sentry
-from app.routers import alerts, auth, health, notifications, subscriptions
+from app.routers import alerts, auth, billing, health, notifications, subscriptions
 
 
 def create_app() -> FastAPI:
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(auth.router)
+    app.include_router(billing.router)
     app.include_router(subscriptions.router)
     app.include_router(alerts.router)
     app.include_router(notifications.router)

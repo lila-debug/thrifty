@@ -20,6 +20,7 @@ dependencies = [
   "pyjwt>=2.9.0",
   "sentry-sdk>=2.16.0",
   "sqlalchemy[asyncio]>=2.0.35",
+  "stripe>=11.1.1",
   "uvicorn[standard]>=0.30.6",
 ]
 
