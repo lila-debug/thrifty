@@ -155,6 +155,14 @@ All timestamps: ISO 8601 with timezone.
 
 Unrecognised event types are accepted and ignored (Stripe expects a 2xx or it retries).
 
+### `POST /v1/billing/cancel-subscription`
+**Auth:** required.
+**Response 200:** `{ "status": "active", "cancel_at_period_end": true, "current_period_end": "2026-08-01T00:00:00Z" }`
+**Errors:** 503 when Stripe is not configured; 404 when the user has no `stripe_subscription_id` to cancel.
+**Effect:** sets `cancel_at_period_end: true` on the Stripe subscription — the user keeps access through the period they already paid for and is not charged again. `tier` flips to `free` when the `customer.subscription.deleted` webhook fires at the actual period end, not immediately on this call.
+
+Native clients (iOS StoreKit, Android Play Billing) do not use this endpoint. Apple and Google forbid apps from cancelling a subscription via API on the user's behalf (Apple App Review Guideline 3.1.2) — cancellation there is a deep link to the OS's own subscription-management screen, not a Thrifty API call. See the Decision Log entry "Cancellation Is Per-Billing-Path, Not One Endpoint."
+
 ## Health
 
 ### `GET /health`

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import stripe
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +18,10 @@ class BillingNotConfigured(Exception):
 
 class WebhookSignatureInvalid(Exception):
     """Raised when a Stripe webhook payload fails signature verification."""
+
+
+class NoActiveSubscription(Exception):
+    """Raised when a user has no Stripe subscription to cancel."""
 
 
 def require_configured(settings: Settings) -> None:
@@ -46,6 +52,28 @@ def create_checkout_session_url(settings: Settings, customer_id: str, user_id: s
         cancel_url=settings.stripe_checkout_cancel_url,
     )
     return checkout_session["url"]
+
+
+async def cancel_subscription(
+    session: AsyncSession, settings: Settings, user: User
+) -> stripe.Subscription:
+    if not user.stripe_subscription_id:
+        raise NoActiveSubscription("No active Stripe subscription for this user.")
+
+    stripe.api_key = settings.stripe_secret_key
+    subscription = stripe.Subscription.modify(
+        user.stripe_subscription_id, cancel_at_period_end=True
+    )
+    user.stripe_subscription_status = subscription["status"]
+    await session.commit()
+    return subscription
+
+
+def period_end_datetime(subscription: stripe.Subscription) -> datetime | None:
+    period_end = subscription.get("current_period_end")
+    if period_end is None:
+        return None
+    return datetime.fromtimestamp(period_end, UTC)
 
 
 def construct_event(payload: bytes, signature: str, settings: Settings) -> stripe.Event:

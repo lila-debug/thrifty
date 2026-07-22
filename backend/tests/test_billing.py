@@ -135,3 +135,46 @@ async def test_apply_subscription_deleted_reverts_to_free(db_session) -> None:
 async def test_unknown_customer_id_is_ignored_without_error(db_session) -> None:
     await billing.apply_subscription_deleted(db_session, {"customer": "cus_does_not_exist"})
     # No exception raised is the assertion; nothing to update.
+
+
+async def test_cancel_subscription_requires_an_active_subscription(
+    authed_client: AsyncClient,
+) -> None:
+    response = await authed_client.post("/v1/billing/cancel-subscription")
+
+    assert response.status_code == 404
+
+
+async def test_cancel_subscription_marks_cancel_at_period_end(
+    authed_client: AsyncClient, db_session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy import select
+
+    from app.models import User
+
+    result = await db_session.execute(select(User).where(User.email == "lila@example.com"))
+    user = result.scalar_one()
+    user.stripe_customer_id = "cus_cancel_me"
+    user.stripe_subscription_id = "sub_cancel_me"
+    user.tier = "plus"
+    await db_session.commit()
+
+    period_end_timestamp = 1_800_000_000  # fixed Unix timestamp for a deterministic assertion
+
+    def fake_modify(subscription_id, **kwargs):
+        assert subscription_id == "sub_cancel_me"
+        assert kwargs == {"cancel_at_period_end": True}
+        return {"status": "active", "current_period_end": period_end_timestamp}
+
+    monkeypatch.setattr(billing.stripe.Subscription, "modify", fake_modify)
+
+    response = await authed_client.post("/v1/billing/cancel-subscription")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["cancel_at_period_end"] is True
+    assert body["status"] == "active"
+    assert body["current_period_end"] == "2027-01-15T08:00:00Z"
+
+    await db_session.refresh(user)
+    assert user.stripe_subscription_status == "active"

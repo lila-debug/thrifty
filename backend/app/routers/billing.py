@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Request, status
 
 from app.deps import CurrentUserDep, SessionDep, SettingsDep
-from app.schemas.billing import CheckoutSessionResponse, WebhookAck
+from app.schemas.billing import CancelSubscriptionResponse, CheckoutSessionResponse, WebhookAck
 from app.services import billing
 
 router = APIRouter(prefix="/v1/billing", tags=["billing"])
@@ -46,3 +46,32 @@ async def stripe_webhook(
 
     await billing.handle_event(session, event)
     return WebhookAck(received=True)
+
+
+@router.post("/cancel-subscription", response_model=CancelSubscriptionResponse)
+async def cancel_subscription(
+    user: CurrentUserDep,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> CancelSubscriptionResponse:
+    try:
+        billing.require_configured(settings)
+    except billing.BillingNotConfigured as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Billing is not configured yet.",
+        ) from exc
+
+    try:
+        subscription = await billing.cancel_subscription(session, settings, user)
+    except billing.NoActiveSubscription as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No active Thrifty Plus subscription to cancel.",
+        ) from exc
+
+    return CancelSubscriptionResponse(
+        status=subscription["status"],
+        cancel_at_period_end=True,
+        current_period_end=billing.period_end_datetime(subscription),
+    )
