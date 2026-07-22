@@ -136,6 +136,33 @@ All timestamps: ISO 8601 with timezone.
 ### `DELETE /v1/notifications/token/{id}`
 **Response 204.**
 
+## Billing
+
+### `POST /v1/billing/checkout-session`
+**Auth:** required.
+**Response 200:** `{ "checkout_url": "https://checkout.stripe.com/..." }`
+**Errors:** 503 when `STRIPE_SECRET_KEY` or `STRIPE_PRICE_ID_PLUS` are not set.
+**Effect:** creates (or reuses) a Stripe customer for the signed-in user, then a Stripe Checkout session in subscription mode for the Thrifty Plus price. The client redirects the user to `checkout_url`.
+
+### `POST /v1/billing/webhook`
+**Auth:** none (Stripe signs the request instead). Verified against `STRIPE_WEBHOOK_SECRET` using the `Stripe-Signature` header.
+**Response 200:** `{ "received": true }`
+**Errors:** 400 when the signature does not verify.
+**Handled events:**
+- `checkout.session.completed` — sets `tier: plus`, records `stripe_subscription_id`.
+- `customer.subscription.updated` — sets `tier: plus` while status is `active` or `trialing`, otherwise `tier: free`.
+- `customer.subscription.deleted` — sets `tier: free`, `stripe_subscription_status: canceled`.
+
+Unrecognised event types are accepted and ignored (Stripe expects a 2xx or it retries).
+
+### `POST /v1/billing/cancel-subscription`
+**Auth:** required.
+**Response 200:** `{ "status": "active", "cancel_at_period_end": true, "current_period_end": "2026-08-01T00:00:00Z" }`
+**Errors:** 503 when Stripe is not configured; 404 when the user has no `stripe_subscription_id` to cancel.
+**Effect:** sets `cancel_at_period_end: true` on the Stripe subscription — the user keeps access through the period they already paid for and is not charged again. `tier` flips to `free` when the `customer.subscription.deleted` webhook fires at the actual period end, not immediately on this call.
+
+Native clients (iOS StoreKit, Android Play Billing) do not use this endpoint. Apple and Google forbid apps from cancelling a subscription via API on the user's behalf (Apple App Review Guideline 3.1.2) — cancellation there is a deep link to the OS's own subscription-management screen, not a Thrifty API call. See the Decision Log entry "Cancellation Is Per-Billing-Path, Not One Endpoint."
+
 ## Health
 
 ### `GET /health`

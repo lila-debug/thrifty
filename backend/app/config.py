@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     apns_key_path: str = "/secrets/apns.p8"
     apns_bundle_id: str = "app.thrifty.ios"
     fcm_credentials_path: str = "/secrets/fcm.json"
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+    stripe_price_id_plus: str = ""
+    stripe_checkout_success_url: str = "https://thrifty.app/billing/success"
+    stripe_checkout_cancel_url: str = "https://thrifty.app/billing/cancel"
     sentry_dsn: str = ""
     log_level: str = Field(default="INFO")
 
